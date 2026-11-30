@@ -15,7 +15,9 @@ getCelllineMutation <- function() {
 
   RPostgres::dbDisconnect(con)
 
-  depmap_mutations <- getFileData("OmicsSomaticMutations")
+  # the file contains all sequencings of a model. Only the default sequencing is used.
+  depmap_mutations <- getFileData("OmicsSomaticMutations") |>
+    dplyr::filter(IsDefaultEntryForModel == "Yes")
 
   depmap_mutations2 <- depmap_mutations |>
     dplyr::mutate(EnsemblFeatureID = gsub("\\..*$", "", EnsemblFeatureID),

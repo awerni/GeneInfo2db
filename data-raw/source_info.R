@@ -3,14 +3,15 @@
 library(dplyr)
 
 # ---  Ensembl Gene File ---
+# Ensembl 104 = Gencode v38, the annotation used by DepMap 26Q3. Mouse 104 is GRCm39, rat 104 is still Rnor_6.0.
 db_info <- tibble::tribble(
   ~species, ~database, ~symbol_source, ~transcriptname_source,
-  "human", "homo_sapiens_core_95_38", c("HGNC"), "HGNC_trans_name",
-  "mouse", "mus_musculus_core_95_38", c("MGI", "EntrezGene"), "MGI_trans_name",
-  "rat",   "rattus_norvegicus_core_95_6", c("RGD", "MGI", "EntrezGene"), "RFAM_trans_name",
+  "human", "homo_sapiens_core_104_38", c("HGNC"), "HGNC_trans_name",
+  "mouse", "mus_musculus_core_104_39", c("MGI", "EntrezGene"), "MGI_trans_name",
+  "rat",   "rattus_norvegicus_core_104_6", c("RGD", "MGI", "EntrezGene"), "RFAM_trans_name",
 )
 
-db_compara <- "ensembl_compara_101"
+db_compara <- "ensembl_compara_104"
 
 # --- Entrez Gene File
 # complete file https://ftp.ncbi.nih.gov/gene/DATA/gene_info.gz
@@ -29,39 +30,34 @@ refseq_info <- tibble::tribble(
   "rat",   10116, "https://ftp.ncbi.nlm.nih.gov/refseq/R_norvegicus/mRNA_Prot/rat.files.installed",
 )
 
-# ------figshare (depmap) and direct links -----------
-
-FIGSHARE_ID <- 27993248 # 24Q2 = 25880521; 23Q4 = 24667905; 23Q2 = 22765112; 22Q4 = 21637199; 22Q2 = 19700056; 22Q1 = 19139906; 21Q4 = 16924132; 21Q3 = 15160110
-DEPMAP_VERSION  <- "24q4"
-# adding parameter page_size became ncessary: https://docs.figshare.com/#article_files
-# https://support.figshare.com/support/tickets/492056
-depmap_info <- jsonlite::fromJSON(sprintf("https://api.figshare.com/v2/articles/%s/files?page_size=1000", FIGSHARE_ID)) |>
-  mutate(data_name = "depmap", data_file = gsub("\\.csv$", "", name)) |>
-  select(data_name,  url = download_url, data_file) |>
-  filter(
-    data_file %in% c(
-      "Model",
-      "ModelCondition",
-      "OmicsDefaultModelProfiles",
-      "OmicsDefaultModelConditionProfiles",
-      "OmicsExpressionProteinCodingGenesTPMLogp1",
-      "OmicsExpressionTranscriptsExpectedCountProfile",
-      "OmicsExpressionGenesExpectedCountProfile",
-      "OmicsExpressionAllGenesTPMLogp1Profile",
-      "CRISPRScreenMap",
-      "CRISPRGeneDependency",
-      "CRISPRGeneEffect",
-      "AchillesCommonEssentialControls",
-      "AchillesNonessentialControls",
-      "HumagneRawReadcounts",
-      "HumagneLogfoldChange",
-      "OmicsCNGene",
-      "OmicsFusionFiltered",
-      "OmicsSomaticMutations",
-      "OmicsProfiles"
-    )
-  )
-
+# ------DepMap (manual download) -----------
+# DepMap releases after 24Q4 are not on figshare (24Q4 = 27993248; 24Q2 = 25880521; 23Q4 = 24667905;
+# 23Q2 = 22765112; 22Q4 = 21637199; 22Q2 = 19700056; 22Q1 = 19139906; 21Q4 = 16924132; 21Q3 = 15160110)
+# and the files are not available for automated download. Download the files from
+# https://depmap.org/portal/data_page/?tab=currentRelease
+# and save them in the local file cache (option "geneinfo2db_local_filecache") in the
+# subdirectory DEPMAP_LOCAL_DIR using the names given in `local_file`.
+# `url = NA` means that the file is only read from the local file cache.
+DEPMAP_VERSION  <- "26q3"
+DEPMAP_LOCAL_DIR <- "26Q3"
+depmap_info <- tibble::tibble(
+  data_name = "depmap",
+  data_file = c(
+    "Model",
+    "ModelCondition",
+    "OmicsProfiles",
+    "OmicsExpressionTPMLogp1HumanAllGenes",
+    "OmicsExpressionRawReadCountHumanAllGenes",
+    "OmicsCNGeneWGS",
+    "OmicsSomaticMutations",
+    "CRISPRGeneEffect",
+    "CRISPRGeneDependency",
+    "AchillesCommonEssentialControls",
+    "AchillesNonessentialControls"
+  ),
+  url = NA_character_
+) |>
+  mutate(local_file = file.path(DEPMAP_LOCAL_DIR, paste0(data_file, ".csv")))
 FIGSHARE_ID_OLD <- 19700056 #
 DEPMAP_VERSION_OLD  <- "22q2"
 depmap_info_old <- jsonlite::fromJSON(sprintf("https://api.figshare.com/v2/articles/%s/files?page_size=1000", FIGSHARE_ID_OLD)) |>
@@ -208,6 +204,7 @@ gmt.files <- tibble::tribble(
   "c6.all.$.entrez.gmt", "c6", "oncogenic signatures", "all oncogenic signatures",
   "c7.all.$.entrez.gmt", "c7", "immunologic signatures", "all immunologic signatures ",
   "c8.all.$.entrez.gmt", "c8", "cell type signatures", "all cell type signatures",
+  "c9.all.$.entrez.gmt", "c9", "computational perturbation signatures", "all computational perturbation signatures", # since v2025.1
   "h.all.$.entrez.gmt", "h", "hallmark", "hallmark"
 )
 

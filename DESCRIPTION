@@ -20,7 +20,6 @@ Depends:
       dbplyr, 
       stringr, 
       GSVA, 
-      mskcc.oncotree, 
       TCGAbiolinks, 
       recount,
       recount3,

@@ -15,54 +15,37 @@ getCelllineRNAseq <- function(.splits = 20) {
 
   # ------------------
   lab <- "Broad Institute"
-
-  model_condition <- getFileData("OmicsDefaultModelConditionProfiles") |>
-    dplyr::filter(ProfileType == "rna") |>
-    left_join(getFileData("ModelCondition"), by = dplyr::join_by(ModelConditionID)) |>
-    dplyr::select(-ProfileType, -ParentModelConditionID, -PassageNumber, -PlateCoating) |>
+  # one default rna profile per model condition. The matrices below are
+  # indexed by SequencingID, rnaseqrunid is the ProfileID.
+  model_condition <- getFileData("OmicsProfiles") |>
+    dplyr::filter(DataType == "rna", IsDefaultEntryForMC == "Yes") |>
+    dplyr::select(ProfileID, SequencingID, ModelConditionID) |>
+    dplyr::left_join(
+      getFileData("ModelCondition") |> dplyr::select(ModelConditionID, ModelID, FormulationID),
+      by = dplyr::join_by(ModelConditionID)
+    ) |>
     dplyr::inner_join(cellline, by = dplyr::join_by(ModelID == depmap))
-
+  seq2profile <- stats::setNames(model_condition$ProfileID, model_condition$SequencingID)
   #  --------- load TPMs ---------------------
-  #expr_TPM <- getFileData("CCLE_expression_full")
-  expr_TPM <- getFileData("OmicsExpressionAllGenesTPMLogp1Profile")
-  colnames(expr_TPM) <- gsub("(^.*\\(|\\))", "", colnames(expr_TPM))
-
-  if ("matrix" %in% class(expr_TPM)) {
-    profile_ID <- rownames(expr_TPM)
-    expr_TPM_long <- expr_TPM |>
-      as.data.frame(stringsAsFactors = FALSE) |>
-      tibble::rownames_to_column("rnaseqrunid") |>
-      tidyr::pivot_longer(!rnaseqrunid, names_to = "ensg", values_to = "log2tpm")
-  } else {
-    profile_ID <- expr_TPM[[1]]
-
-    expr_TPM_long <- expr_TPM |>
-      dplyr::rename(rnaseqrunid = 1) |>
-      tidyr::pivot_longer(!rnaseqrunid, names_to = "ensg", values_to = "log2tpm")
-  }
-  rm(expr_TPM)
+  expr_TPM_long <- getDepmapGeneMatrixLong(
+    getFileData("OmicsExpressionTPMLogp1HumanAllGenes"),
+    id_col = "SequencingID", ids = names(seq2profile),
+    value_name = "log2tpm", ensg_keep = gene$ensg
+  ) |>
+    dplyr::mutate(rnaseqrunid = unname(seq2profile[SequencingID])) |>
+    dplyr::select(rnaseqrunid, ensg, log2tpm)
+  profile_ID <- unname(seq2profile)
   invisible(replicate(5, gc()))
-
   #  --------- load counts ---------------------
-  #expr_counts <- getFileData("CCLE_RNAseq_reads")
-  expr_counts <- getFileData("OmicsExpressionGenesExpectedCountProfile")
-  colnames(expr_counts) <- gsub("(^.*\\(|\\))", "", colnames(expr_counts))
-
-  if ("matrix" %in% class(expr_counts)) {
-    expr_counts_long <- expr_counts |>
-      as.data.frame(stringsAsFactors = FALSE) |>
-      tibble::rownames_to_column("rnaseqrunid")
-  } else {
-    expr_counts_long <- expr_counts |>
-      dplyr::rename(rnaseqrunid = 1)
-  }
-  rm(expr_counts)
+  expr_counts_long <- getDepmapGeneMatrixLong(
+    getFileData("OmicsExpressionRawReadCountHumanAllGenes"),
+    id_col = "SequencingID", ids = names(seq2profile),
+    value_name = "counts", ensg_keep = gene$ensg
+  ) |>
+    dplyr::mutate(rnaseqrunid = unname(seq2profile[SequencingID]),
+                  counts = as.integer(counts)) |>
+    dplyr::select(rnaseqrunid, ensg, counts)
   invisible(replicate(5, gc()))
-
-  expr_counts_long <- expr_counts_long |>
-    tidyr::pivot_longer(!rnaseqrunid, names_to = "ensg", values_to = "counts")  |>
-    dplyr::mutate(counts = as.integer(counts))
-
   # --------------------------------------------
   rnaseqrun <- model_condition |>
     dplyr::select(rnaseqrunid = ProfileID, celllinename, growthmedia = FormulationID) |>

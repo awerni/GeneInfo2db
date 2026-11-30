@@ -7,12 +7,12 @@ logger::log_threshold(TRACE)
 # Be careful! Running the code below might mess up with the selected database.
 # Make sure that you've selected the proper one (preferably empty one).
 #dbconfig <- getDBConfig(list(dbname = "bioinfo.hg38", dbhost = "charlotte", dbuser = "andreas"))
-dbconfig <- getDBConfig(list(dbname = "bioinfo_24Q4.hg38", dbhost = "charlotte", dbuser = "andreas"))
+dbconfig <- getDBConfig(list(dbname = "bioinfo_26Q3.hg38", dbhost = "charlotte", dbuser = "andreas"))
 
 setDBconfig(dbconfig)
 # YOU'VE BEEN WARNDED!
 
-options("msigdb_path" = "/data/shared_data/msigdb_v2023.2.Hs_files_to_download_locally/msigdb_v2023.2.Hs_GMTs")
+options("msigdb_path" = "~/Downloads/msigdb_v2026.2.Hs_files_to_download_locally/msigdb_v2026.2.Hs_GMTs")
 
 options("GeneInfo2db.ExperimentalCurlSizeRequest" = TRUE)
 
@@ -32,13 +32,13 @@ getEntrezGene2EnsemblGene(db_info, "mouse") |> writeEntrezGene2EnsemblGene()
 getEntrezGene2EnsemblGene(db_info, "rat") |> writeEntrezGene2EnsemblGene()
 
 # ---------- Ensembl Orthologs ---------
-getEnsemblOrthologs(db_compara, "human", "mouse")
+#getEnsemblOrthologs(db_compara, "human", "mouse")
 
 # ---------- Uniprot -------------------
 getUniprot() |> writeDatabase()
 
 # ---------- MSigDB ----------------
-getMSigDB("v2023.2.Hs") |> writeDatabase()
+getMSigDB("v2026.2.Hs") |> writeDatabase()
 
 ############################ CELLLINES #########################################
 

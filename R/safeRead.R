@@ -49,6 +49,16 @@ download_filesize <- function(URL) {
 safeDownloadFile <- function(URL, filename, .retries = 20, .waitTime = 20) {
 
   if(.retries < 0) stop(".retries must be greater or equal to zero!")
+  # Files without a URL (e.g. DepMap files that must be downloaded manually) are
+  # only read from the local file cache.
+  if (length(URL) == 0 || is.na(URL) || trimws(URL) == "") {
+    if (file.exists(filename)) {
+      logger::log_trace("{filename}: no URL available. Using local file.")
+      return(list(status = 0, .retries = .retries))
+    }
+    stop("File '", filename, "' has no download URL and does not exist. ",
+         "Download it manually and save it at this path.")
+  }
 
   # Checking if the file exists:
   # If yes, then it also check the local and remote file sizes - if they are different
@@ -134,9 +144,14 @@ safeReadFile <- function(URL, filename = NULL, read_fnc = readr::read_tsv, .retr
   # it needs to use tryCatch because sometimes even when the safeDownloadFile succeed, the archive still
   # can be corrupted leading to error on this stage. In such case (the reading below fails), safeReadFile
   # calls itself once again to redownload hopefully uncorrupted version of the file.
+  manual_file <- length(URL) == 0 || is.na(URL) || trimws(URL) == ""
   res <- tryCatch(
     read_fnc(filename, ...)
     , error = function(e) {
+      if (manual_file) {
+        logger::log_error("{filename} cannot be read. It has no download URL and is kept.")
+        stop(e)
+      }
       if(file.exists(filename)) {
         logger::log_error("{filename} cannot be read. Removing it.")
         unlink(filename)

@@ -32,16 +32,14 @@ getCelllineAnnotation <- function() {
     stop("sample_info$CCLEName should not contain NA!")
   }
 
-  if ("Alias" %in% colnames(sample_info)) {
-    sample_info <- sample_info |> dplyr::rename(alias = Alias)
-  }
-
   no <- table(sample_info$CCLEName)
   no <- names(no[no>1])
 
-  tumor_types <- mskcc.oncotree::get_tumor_types() |>
-    select(oncotree_name, oncotree_main_type) |>
-    distinct()
+  # mskcc.oncotree was removed from CRAN: reading the OncoTree API directly.
+  # A few names occur with different main types: only the first one is kept.
+  tumor_types <- jsonlite::fromJSON("https://oncotree.mskcc.org/api/tumorTypes") |>
+    dplyr::transmute(oncotree_name = name, oncotree_main_type = mainType) |>
+    dplyr::distinct(oncotree_name, .keep_all = TRUE)
 
   sample_info <- sample_info |> dplyr::filter(!CCLEName %in% no)
 
@@ -54,7 +52,8 @@ getCelllineAnnotation <- function() {
                   tumortype = tolower(oncotree_main_type),
                   tissue_subtype = tolower(gsub("_", " ", na_if(OncotreePrimaryDisease, ""))),
                   histology_type = tolower(gsub("_", " ", na_if(OncotreeSubtype, ""))),
-                  histology_subtype = tolower(gsub("_", " ", gsub("_cell", "-cell", na_if(LegacyMolecularSubtype, "")))),
+                  histology_subtype = NA,
+                  #histology_subtype = tolower(gsub("_", " ", gsub("_cell", "-cell", na_if(LegacyMolecularSubtype, "")))),
                   tumortype = ifelse(histology_type == "small cell lung cancer", "small cell lung cancer", tumortype),
                   cell_model_passport = dplyr::coalesce(cell_model_passport2, na_if(SangerModelID, "")),
                   cellosaurus = na_if(RRID, ""),
