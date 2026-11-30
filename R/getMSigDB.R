@@ -7,7 +7,7 @@ getMSigDB <- function(version) {
   con <- getPostgresqlConnection()
 
   entrez_ensg <- tbl(con, "normchromentrezgene2ensemblgene") |>
-    dplyr::inner_join(tbl(con, "gene", by = "ensg") |> filter(species == "human"), by = "ensg") |>
+    dplyr::inner_join(dplyr::tbl(con, "gene") |> dplyr::filter(species == "human"), by = "ensg") |>
     dplyr::select(ensg, geneid, chromosome) |>
     dplyr::collect()
 
