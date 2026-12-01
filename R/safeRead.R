@@ -28,7 +28,8 @@ download_filesize <- function(URL) {
     } else {
       size <- RCurl::getURL(URL, nobody = 1L, header = 1L) # get header without body
     }
-    stringi::stri_extract_all_regex(size, "Content-Length: [0-9]+") |>
+    # HTTP/2 header names are lower case: match case-insensitively
+    stringi::stri_extract_all_regex(size, "(?i)content-length: *[0-9]+") |>
       unlist() |>
       stringi::stri_extract_all_regex("[0-9]+") |>
       unlist() |>
@@ -40,8 +41,9 @@ download_filesize <- function(URL) {
     return(rcurlFileSize(URL))
   }
 
-  size <- as.numeric(httr::HEAD(URL)$headers$`content-length`)
-  if (length(size) == 0) size <- rcurlFileSize(URL)
+  # identity encoding: with gzip the server may omit content-length
+  size <- as.numeric(httr::HEAD(URL, httr::add_headers(`Accept-Encoding` = "identity"))$headers$`content-length`)
+  if (length(size) == 0 || is.na(size)) size <- rcurlFileSize(URL)
   size
 }
 
@@ -66,8 +68,12 @@ safeDownloadFile <- function(URL, filename, .retries = 20, .waitTime = 20) {
   # we assume that the file was only partially downloaded or a new version is available
   # in both cases - the downloading needs to start from scratch
   if (file.exists(filename)) {
-    size2download <- download_filesize(URL)
+    size2download <- tryCatch(suppressWarnings(download_filesize(URL)), error = function(e) NA_real_)
     currentSize <- file.info(filename)$size
+    if (length(size2download) != 1 || !is.finite(size2download)) {
+      logger::log_warn("{filename}: remote file size unknown. Using the cached file.")
+      return(list(status = 0, .retries = .retries))
+    }
 
     logger::log_trace("{filename}: Size to download: {size2download}, Current Size: {currentSize}, Match size: {size2download == currentSize}")
     if (currentSize != size2download) {
