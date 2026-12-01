@@ -21,20 +21,14 @@ data-raw/
 data/                   package data objects (download_file_info, db_info, db_compara, gmt.files, ...)
 inst/demo/              run scripts. execute_cl.R is the full import sequence.
 man/                    roxygen-generated documentation
-.kiro/steering/         project context for Kiro (product, tech, structure)
+.kiro/steering/         project context for Kiro (product, tech, structure, coding-style)
 .kiro/specs/            spec-driven development (requirements, design, tasks per feature)
 ```
 
 ## Conventions
-- Every top-level function goes into its own file `R/<functionName>.R`. Helper functions
-  defined inside another function may stay there. (Some legacy files still hold several functions.)
-- Importers return a **named list of data frames**. The names are `"<schema>.<table>"`
-  (for example `cellline.processedrnaseq`), and `writeDatabase()` writes them.
-- Column names in returned data frames are lower case and match the SQL schema in
-  `data-raw/DB_structure/`.
+- Coding style (one function per file, importer return lists, logging, schema changes)
+  is in `coding-style.md`.
 - The cell line list and the gene table are read from the database at the start of an
   importer, and imported data is filtered to known `celllinename` and `ensg`/`enst`.
-- Use `logger::log_trace()` and similar for progress, not `print`/`cat` (some legacy code still prints).
-- Export functions with roxygen `#' @export` and update `NAMESPACE`.
 - When a data source changes, update `data-raw/source_info.R`, regenerate `data/*.rda`,
   and update `README.md` and `inst/demo/execute_cl.R`.

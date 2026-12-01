@@ -124,10 +124,12 @@ getCelllineAnnotation <- function() {
 
   # ---- models derived from the same patient (DepMap PatientID) ----
   similarity <- getCelllineSimilarityPatient(sample_info, cl_anno$celllinename)
-  c(
-    list(cellline.cellline = cl_anno,
-         cellline.alternative_celllinename = cl_alternative2),
-    similarity
+  # order matters: referenced tables are written first
+  list(
+    cellline.cellline = cl_anno,
+    cellline.alternative_celllinename = cl_alternative2,
+    public.similaritytype = similarity$similaritytype,
+    cellline.similarity = similarity$similarity
   )
 }
 

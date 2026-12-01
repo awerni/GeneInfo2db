@@ -8,6 +8,10 @@ writeDatabase <- function(table_data) {
   for (myT in names(table_data)) {
     myST <- strsplit(myT, split = "\\.")[[1]]
     if (length(myST) != 2) stop("list element name must consist of schema and tablename")
+    if (is.null(table_data[[myT]]) || nrow(table_data[[myT]]) == 0) {
+      logger::log_trace("{myT}: no rows, nothing to write")
+      next
+    }
     RPostgres::dbWriteTable(
       con,
       RPostgres::Id(schema = myST[[1]], table = myST[[2]]),
