@@ -72,13 +72,6 @@ getCelllineAnnotation <- function() {
                   growth_type, morphology, metastatic_site, cosmicid, gender, age_at_surgery, depmap,
                   cellosaurus, cell_model_passport, comment, public)
 
-  ccle_anno <- getFileData("Cell_lines_annotations_20181226")
-
-  ccle1 <- ccle_anno |>
-    dplyr::select(celllinename = CCLE_ID, alternative_celllinename = Name) |>
-    dplyr::filter(!is.na(alternative_celllinename) & alternative_celllinename != "") |>
-    dplyr::mutate(source = "CCLE") |>
-    dplyr::filter(celllinename %in% cl_anno$celllinename)
 
   depmap1 <- sample_info |>
     dplyr::select(celllinename = `CCLEName`, alternative_celllinename = CellLineName) |>
@@ -108,7 +101,7 @@ getCelllineAnnotation <- function() {
     dplyr::mutate(source = "Sanger") |>
     dplyr::filter(celllinename %in% cl_anno$celllinename)
 
-  cl_alternative <- dplyr::bind_rows(ccle1, depmap1, depmap2, sanger1, sanger2) |>
+  cl_alternative <- dplyr::bind_rows(depmap1, depmap2, sanger1, sanger2) |>
     dplyr::group_by(celllinename, alternative_celllinename) |>
     dplyr::slice(1) |>
     dplyr::ungroup() |>
