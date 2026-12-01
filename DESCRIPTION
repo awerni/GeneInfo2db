@@ -9,7 +9,7 @@ Authors@R: c(
   )
 Description: Fills the bioinfo database with gene information and omics data from depmap.org
 Depends: 
-      R (>= 4.0.0), 
+      R (>= 4.1.0), 
       dplyr, 
       RPostgres, 
       DBI, 
