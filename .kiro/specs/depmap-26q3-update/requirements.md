@@ -76,6 +76,23 @@ integer read counts, so that I can run differential expression analyses.
 4. THE SYSTEM SHALL read `Model.csv` from 26Q3, including the removed `LegacyMolecularSubtype`
    column (`histology_subtype` is NA).
 
+## Requirement 4a: Model type, engineered models and models from the same patient
+
+**User Story:** As a CLIFF user, I want to tell organoids and engineered models apart from
+ordinary cell lines, and to find models derived from the same patient.
+
+### Acceptance Criteria
+1. THE SYSTEM SHALL store `Model.ModelType` in lower case in `cellline.cellline.modeltype`
+   ("cell line" or "organoid").
+2. THE SYSTEM SHALL set `cellline.cellline.engineered` to TRUE WHEN `Model.EngineeredModel`
+   is not empty, otherwise FALSE.
+3. WHEN two or more imported models share a `Model.PatientID` THE SYSTEM SHALL store them as one
+   group in `cellline.similarity` with `similaritytype = "from same patient"`,
+   `source = "DepMap Model PatientID"` and the PatientID as `comment`.
+4. THE SYSTEM SHALL number new similarity groups after the highest `similarityid` already in
+   `cellline.similarity`.
+5. WHEN `public.similaritytype` has no "from same patient" entry THE SYSTEM SHALL add it.
+
 ## Requirement 5: Ensembl 104 annotation
 
 **User Story:** As the maintainer, I want the Ensembl release to match the DepMap Gencode

@@ -1,0 +1,30 @@
+# Groups cell lines derived from the same patient (DepMap PatientID) into
+# cellline.similarity with similaritytype "from same patient". Each group gets
+# its own similarityid, starting after the highest id already in the database.
+getCelllineSimilarityPatient <- function(sample_info, celllinenames) {
+  sim_type <- "from same patient"
+  con <- getPostgresqlConnection()
+  known_types <- DBI::dbGetQuery(con, "SELECT similaritytype FROM public.similaritytype")$similaritytype
+  max_id <- DBI::dbGetQuery(con, "SELECT coalesce(max(similarityid), 0) AS m FROM cellline.similarity")$m
+  RPostgres::dbDisconnect(con)
+  groups <- sample_info |>
+    dplyr::filter(!is.na(PatientID), CCLEName %in% celllinenames) |>
+    dplyr::distinct(PatientID, celllinename = CCLEName) |>
+    dplyr::group_by(PatientID) |>
+    dplyr::filter(dplyr::n() > 1) |>
+    dplyr::ungroup() |>
+    dplyr::arrange(PatientID, celllinename)
+  similarity <- groups |>
+    dplyr::mutate(similarityid = as.integer(max_id) + dplyr::cur_group_id(), .by = PatientID) |>
+    dplyr::transmute(similarityid, celllinename, similaritytype = sim_type,
+                     source = "DepMap Model PatientID", comment = PatientID)
+  logger::log_trace("{dplyr::n_distinct(similarity$similarityid)} patients with {nrow(similarity)} cell lines")
+  res <- list(cellline.similarity = similarity)
+  if (!sim_type %in% known_types) {
+    res <- c(list(public.similaritytype = data.frame(
+      similaritytype = sim_type,
+      similaritydescription = "models derived from the same patient"
+    )), res)
+  }
+  res
+}

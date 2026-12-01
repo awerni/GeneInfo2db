@@ -60,6 +60,8 @@ create table CELLLINE (
    PUBLIC               BOOL                 null,
    TDPID                SERIAL               not null,
    LOSSOFY              BOOL                 null,
+   MODELTYPE            TEXT                 null,
+   ENGINEERED           BOOL                 null,
    constraint PK_CELLLINE primary key (CELLLINENAME)
 );
 

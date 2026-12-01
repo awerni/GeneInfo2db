@@ -12,7 +12,7 @@
   - [x] 2.3 Move the stale 24Q2 files in the Cache to `old_24Q2/`
   - _Requirements: 1.6_
 
-- [x] 3. DepMap matrix helper `R/getDepmapGeneMatrix.R`
+- [x] 3. DepMap matrix helpers `R/mapDepmapGenesToEnsg.R` and `R/getDepmapGeneMatrixLong.R`
   - _Requirements: 6.1, 6.4_
 
 - [x] 4. Adapt the DepMap importers
@@ -24,6 +24,21 @@
 
 - [x] 5. Replace `mskcc.oncotree` with the OncoTree API and remove it from `DESCRIPTION`
   - _Requirements: 4.1–4.4_
+
+- [x] 5a. Model type, engineered flag and patient similarity
+  - [x] 5a.1 Add `MODELTYPE` (text) and `ENGINEERED` (bool) to `CELLLINE` in `celllineDB.sql`, regenerate `db_schema.rda`
+  - [x] 5a.2 Fill both columns in `getCelllineAnnotation()`
+  - [x] 5a.3 `R/getCelllineSimilarityPatient.R`: "from same patient" groups in `cellline.similarity` (197 patients, 436 models)
+  - [x] 5a.4 Remove the CCLE 2018 annotation file (names covered by `Model.CellLineName`)
+  - [ ] 5a.5 Add the two columns to the existing `bioinfo_26Q3.hg38` (`ALTER TABLE`, table still empty)
+  - [ ] 5a.6 Check whether CLIFF needs the new columns or the similarity groups
+  - _Requirements: 4a.1–4a.5_
+
+- [ ] 5b. Unused annotation fields (decide)
+  - [ ] 5b.1 Bug: `tissue_subtype` is computed but missing in the final `select()` (empty in 24Q2)
+  - [ ] 5b.2 Fill `atcc_no`, `dsmz_no`, `ecacc_no`, `jcrb_no`, `riken_no`, `kclb_no` from `CatalogNumber` + `SourceType`
+  - [ ] 5b.3 Fill `stage` from `Stage` and `ploidy` (Sanger list or `OmicsGlobalSignatures`)
+  - [ ] 5b.4 Optional: `ModelIDAlias` (old ACH IDs) as alternative names
 
 - [x] 6. Switch to Ensembl 104
   - [x] 6.1 Update `db_info` and `db_compara`, and regenerate `db_info.rda` and `db_compara.rda`

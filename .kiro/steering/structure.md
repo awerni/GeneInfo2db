@@ -4,14 +4,14 @@ inclusion: always
 # Structure
 
 ```
-R/                      package code, one exported function per file (mostly)
+R/                      package code, one function per file, named after the function
   getEnsembl*.R         Ensembl gene/transcript/exon/protein import (MySQL)
   getEntrez*.R          Entrez Gene, RefSeq and the Entrez-to-Ensembl mapping
   getCellline*.R        cell line importers (DepMap, Sanger, PRISM, ...)
   getTissue*.R          tissue importers (TCGA, GTEx via recount3)
   getGeneSet*.R, getMSigDB.R  gene sets
   createSig*.R          derived gene signatures
-  getDepmapGeneMatrix.R helpers for DepMap omics matrices
+  mapDepmapGenesToEnsg.R, getDepmapGeneMatrixLong.R  helpers for DepMap omics matrices
   getFileData.R, getFileDownload.R, safeRead.R, localFileCache.R  download and cache layer
   writeDatabase.R       writes a named list of data frames to PostgreSQL
 data-raw/
@@ -26,6 +26,8 @@ man/                    roxygen-generated documentation
 ```
 
 ## Conventions
+- Every top-level function goes into its own file `R/<functionName>.R`. Helper functions
+  defined inside another function may stay there. (Some legacy files still hold several functions.)
 - Importers return a **named list of data frames**. The names are `"<schema>.<table>"`
   (for example `cellline.processedrnaseq`), and `writeDatabase()` writes them.
 - Column names in returned data frames are lower case and match the SQL schema in

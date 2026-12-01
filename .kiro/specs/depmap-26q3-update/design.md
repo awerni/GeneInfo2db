@@ -36,7 +36,7 @@ getFileData(dfile)
 | AchillesCommonEssentialControls, AchillesNonessentialControls | gene sets | one column `Gene` |
 | Gene (planned) | gene ID mapping | HGNC export (columns still to check) |
 
-## Matrix helper (`R/getDepmapGeneMatrix.R`)
+## Matrix helpers (`R/mapDepmapGenesToEnsg.R`, `R/getDepmapGeneMatrixLong.R`)
 
 - `mapDepmapGenesToEnsg(col_names)` → tibble(`column`, `ensg`): plain `ENSG…` columns map
   directly; `SYMBOL (EntrezID)` columns go through `getEntrezGene2ENSG()`. Duplicate `ensg` keep

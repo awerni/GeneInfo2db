@@ -63,6 +63,8 @@ getCelllineAnnotation <- function() {
                   organ = ifelse(grepl("fibroblast", organ), gsub("fibroblast, ", "", histology_type), organ),
                   tumortype = ifelse(grepl("(matched normal|immortalized)", histology_type), "normal", tumortype),
                   comment = dplyr::na_if(PublicComments, ""),
+                  modeltype = tolower(ModelType),                 # "cell line" or "organoid"
+                  engineered = !is.na(EngineeredModel) & EngineeredModel != "",
                   public = TRUE) |>
     dplyr::rename(celllinename = CCLEName,
                   age_at_surgery = Age,
@@ -70,7 +72,7 @@ getCelllineAnnotation <- function() {
                   depmap = ModelID) |>
     dplyr::select(celllinename, species, organ, tumortype, histology_type, histology_subtype,
                   growth_type, morphology, metastatic_site, cosmicid, gender, age_at_surgery, depmap,
-                  cellosaurus, cell_model_passport, comment, public)
+                  cellosaurus, cell_model_passport, comment, modeltype, engineered, public)
 
 
   depmap1 <- sample_info |>
@@ -120,6 +122,12 @@ getCelllineAnnotation <- function() {
     stop("celllinename in cl_anno cannot be NA!")
   }
 
-  list(cellline.cellline = cl_anno,
-       cellline.alternative_celllinename = cl_alternative2)
+  # ---- models derived from the same patient (DepMap PatientID) ----
+  similarity <- getCelllineSimilarityPatient(sample_info, cl_anno$celllinename)
+  c(
+    list(cellline.cellline = cl_anno,
+         cellline.alternative_celllinename = cl_alternative2),
+    similarity
+  )
 }
+
