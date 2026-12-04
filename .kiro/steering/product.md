@@ -20,8 +20,12 @@ the backend for the Shiny apps CLIFF (cell lines) and TIFF (tissues).
   mapped to Ensembl at import time.
 - The Ensembl release must match the Gencode version of the DepMap release.
   DepMap 26Q3 uses Gencode v38, which is Ensembl 104.
-- A cell line is identified by `celllinename` (the CCLE name). `cellline.depmap` holds
-  the DepMap ModelID (`ACH-…`), which joins to the DepMap files.
+- A cell line is identified by `celllinename`, the DepMap `CellLineName` (display name, for
+  example `NIH:OVCAR-3`), since 26Q3. The CCLE name is in `cellline.ccle`. `cellline.depmap`
+  holds the DepMap ModelID (`ACH-…`), which joins to the DepMap files.
+- All known names of a cell line are in the view `cellline.other_celllinename` (alternative
+  names, CCLE name, DepMap ID, Cell Model Passport ID, Cellosaurus ID). Importers that match
+  by name use `getCelllineNameMapping()`.
 - Each DepMap release is imported into a fresh database (for example `bioinfo_26Q3.hg38`).
   Imports append rows and are not idempotent.
 

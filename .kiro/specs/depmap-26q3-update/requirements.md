@@ -93,6 +93,21 @@ ordinary cell lines, and to find models derived from the same patient.
    `cellline.similarity`.
 5. WHEN `public.similaritytype` has no "from same patient" entry THE SYSTEM SHALL add it.
 
+## Requirement 4b: DepMap CellLineName as cell line name
+
+**User Story:** As a CLIFF user, I want readable and consistent cell line names, also for models
+that have no CCLE name.
+
+### Acceptance Criteria
+1. THE SYSTEM SHALL use `Model.CellLineName` as `cellline.cellline.celllinename`.
+2. THE SYSTEM SHALL store `Model.CCLEName` in `cellline.cellline.ccle`.
+3. THE SYSTEM SHALL store `StrippedCellLineName`, `ModelIDAlias` and the Sanger Cell Model Passport
+   names and synonyms in `cellline.alternative_celllinename`, without names equal to the cell line's own name.
+4. THE view `cellline.other_celllinename` SHALL list all names of a cell line with their source.
+5. WHEN an importer matches source data by name THE SYSTEM SHALL map the names through
+   `getCelllineNameMapping()`, where an exact `celllinename` wins and ambiguous names are dropped.
+6. THE hand-curated names in `alternative_celllinenames.sql` SHALL be looked up via `cellline.ccle`.
+
 ## Requirement 5: Ensembl 104 annotation
 
 **User Story:** As the maintainer, I want the Ensembl release to match the DepMap Gencode

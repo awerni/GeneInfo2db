@@ -4,8 +4,8 @@
 #' @importFrom logger log_trace
 #' @importFrom magrittr `|>`
 #' 
-#' @return a list containing two data frames: 
-#' one with cell line annotations and another with alternative cell line names
+#' @return a named list of data frames for cellline.cellline, cellline.alternative_celllinename,
+#' public.similaritytype and cellline.similarity
 #'
 #' @export
 getCelllineAnnotation <- function() {
@@ -23,17 +23,20 @@ getCelllineAnnotation <- function() {
   cell_model_passport2 <- cell_model_passport |>
     dplyr::select(cell_model_passport = model_id, tumortype = cancer_type)
 
+  # celllinename = DepMap CellLineName (unique, never empty). The CCLE name is kept
+  # in cellline.ccle and is available through the view cellline.other_celllinename.
   sample_info <- getFileData("Model") |>
-    dplyr::mutate(CCLEName = ifelse(is.na(CCLEName) | CCLEName == "", CellLineName, CCLEName)) |>
-    dplyr::mutate(CCLEName = dplyr::coalesce(CCLEName, StrippedCellLineName))
+    dplyr::mutate(CCLEName = dplyr::na_if(CCLEName, ""),
+                  celllinename = CellLineName)
 
-  if(anyNA(sample_info$CCLEName)) {
-    print(sample_info[is.na(sample_info$CCLEName),])
-    stop("sample_info$CCLEName should not contain NA!")
+  if (anyNA(sample_info$celllinename)) {
+    logger::log_error("{sum(is.na(sample_info$celllinename))} models without CellLineName")
+    stop("CellLineName in Model.csv should not contain NA!")
   }
 
-  no <- table(sample_info$CCLEName)
-  no <- names(no[no>1])
+  no <- table(sample_info$celllinename)
+  no <- names(no[no > 1])
+  if (length(no) > 0) logger::log_warn("{length(no)} duplicated CellLineName values are skipped: {paste(no, collapse = ', ')}")
 
   # mskcc.oncotree was removed from CRAN: reading the OncoTree API directly.
   # A few names occur with different main types: only the first one is kept.
@@ -41,7 +44,7 @@ getCelllineAnnotation <- function() {
     dplyr::transmute(oncotree_name = name, oncotree_main_type = mainType) |>
     dplyr::distinct(oncotree_name, .keep_all = TRUE)
 
-  sample_info <- sample_info |> dplyr::filter(!CCLEName %in% no)
+  sample_info <- sample_info |> dplyr::filter(!celllinename %in% no)
 
   cl_anno <- sample_info |>
     dplyr::left_join(cell_model_passport1, by = "CCLEName") |>
@@ -66,44 +69,51 @@ getCelllineAnnotation <- function() {
                   modeltype = tolower(ModelType),                 # "cell line" or "organoid"
                   engineered = !is.na(EngineeredModel) & EngineeredModel != "",
                   public = TRUE) |>
-    dplyr::rename(celllinename = CCLEName,
+    dplyr::rename(ccle = CCLEName,
                   age_at_surgery = Age,
                   cosmicid = COSMICID,
                   depmap = ModelID) |>
     dplyr::select(celllinename, species, organ, tumortype, histology_type, histology_subtype,
                   growth_type, morphology, metastatic_site, cosmicid, gender, age_at_surgery, depmap,
-                  cellosaurus, cell_model_passport, comment, modeltype, engineered, public)
+                  cellosaurus, cell_model_passport, ccle, comment, modeltype, engineered, public)
 
 
-  depmap1 <- sample_info |>
-    dplyr::select(celllinename = `CCLEName`, alternative_celllinename = CellLineName) |>
-    dplyr::filter(!is.na(alternative_celllinename) & alternative_celllinename != "") |>
-    dplyr::mutate(alternative_celllinename = stringr::str_split(alternative_celllinename, ", ")) |>
-    tidyr::unnest(alternative_celllinename) |>
-    dplyr::mutate(source = "depmap_alias")
+  depmap_stripped <- sample_info |>
+    dplyr::select(celllinename, alternative_celllinename = StrippedCellLineName) |>
+    dplyr::mutate(source = "depmap_stripped_name")
 
-  depmap2 <- sample_info |>
-    dplyr::select(celllinename = CCLEName, alternative_celllinename = StrippedCellLineName) |>
-    dplyr::mutate(source = "depmap_stripped_name") |>
-    dplyr::filter(celllinename %in% cl_anno$celllinename)
+  # old DepMap ModelIDs, unless they are the ModelID of another current model
+  depmap_alias <- sample_info |>
+    dplyr::select(celllinename, alternative_celllinename = ModelIDAlias) |>
+    dplyr::filter(!is.na(alternative_celllinename)) |>
+    tidyr::separate_rows(alternative_celllinename, sep = "[,; ]+") |>
+    dplyr::filter(!alternative_celllinename %in% sample_info$ModelID) |>
+    dplyr::mutate(source = "depmap_model_id_alias")
 
-  sanger1 <- cell_model_passport |>
-    dplyr::select(celllinename = CCLE_ID, alternative_celllinename = model_name) |>
-    dplyr::filter(!is.na(alternative_celllinename) & alternative_celllinename != "") |>
-    dplyr::filter(!is.na(celllinename) & celllinename != "") |>
-    dplyr::mutate(source = "Sanger") |>
-    dplyr::filter(celllinename %in% cl_anno$celllinename)
+  # Sanger Cell Model Passports: matched by CCLE name, otherwise by Sanger model ID
+  cmp2celllinename <- cell_model_passport |>
+    dplyr::left_join(sample_info |> dplyr::filter(!is.na(CCLEName)) |>
+                       dplyr::select(CCLE_ID = CCLEName, cl_ccle = celllinename), by = "CCLE_ID") |>
+    dplyr::left_join(cl_anno |> dplyr::filter(!is.na(cell_model_passport)) |>
+                       dplyr::select(model_id = cell_model_passport, cl_cmp = celllinename), by = "model_id") |>
+    dplyr::mutate(celllinename = dplyr::coalesce(cl_ccle, cl_cmp)) |>
+    dplyr::filter(!is.na(celllinename))
 
-  sanger2 <- cell_model_passport |>
-    dplyr::select(celllinename = CCLE_ID, alternative_celllinename = synonyms)  |>
-    dplyr::filter(!is.na(alternative_celllinename) & alternative_celllinename != "") |>
-    dplyr::mutate(alternative_celllinename = stringr::str_split(alternative_celllinename, ";")) |>
-    tidyr::unnest(alternative_celllinename) |>
-    dplyr::filter(!is.na(celllinename) & celllinename != "") |>
-    dplyr::mutate(source = "Sanger") |>
-    dplyr::filter(celllinename %in% cl_anno$celllinename)
+  sanger_name <- cmp2celllinename |>
+    dplyr::select(celllinename, alternative_celllinename = model_name) |>
+    dplyr::mutate(source = "Sanger")
 
-  cl_alternative <- dplyr::bind_rows(depmap1, depmap2, sanger1, sanger2) |>
+  sanger_synonyms <- cmp2celllinename |>
+    dplyr::select(celllinename, alternative_celllinename = synonyms) |>
+    dplyr::filter(!is.na(alternative_celllinename)) |>
+    tidyr::separate_rows(alternative_celllinename, sep = ";") |>
+    dplyr::mutate(source = "Sanger")
+
+  cl_alternative <- dplyr::bind_rows(depmap_stripped, depmap_alias, sanger_name, sanger_synonyms) |>
+    dplyr::mutate(alternative_celllinename = trimws(alternative_celllinename)) |>
+    dplyr::filter(!is.na(alternative_celllinename), alternative_celllinename != "",
+                  alternative_celllinename != celllinename,
+                  celllinename %in% cl_anno$celllinename) |>
     dplyr::group_by(celllinename, alternative_celllinename) |>
     dplyr::slice(1) |>
     dplyr::ungroup() |>
@@ -123,7 +133,9 @@ getCelllineAnnotation <- function() {
   }
 
   # ---- models derived from the same patient (DepMap PatientID) ----
-  similarity <- getCelllineSimilarityPatient(sample_info, cl_anno$celllinename)
+  similarity <- getCelllineSimilarityPatient(
+    sample_info |> dplyr::filter(celllinename %in% cl_anno$celllinename) |> dplyr::select(PatientID, celllinename)
+  )
   # order matters: referenced tables are written first
   list(
     cellline.cellline = cl_anno,

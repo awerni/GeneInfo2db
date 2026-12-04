@@ -8,12 +8,9 @@ getCelllineMicrosatelliteStability <- function() {
     dplyr::select(celllinename, depmap) |>
     dplyr::collect()
 
-  # alternative_celllinename <- dplyr::tbl(con, dbplyr::in_schema("cellline", "alternative_celllinename"))  |>
-  #   dplyr::select(celllinename, alternative_celllinename) |>
-  #   dplyr::collect() |>
-  #   unique()
-
   RPostgres::dbDisconnect(con)
+
+  name_mapping <- getCelllineNameMapping()
 
   #------------------------------
   msi_data <- getFileData('msi')
@@ -31,8 +28,9 @@ getCelllineMicrosatelliteStability <- function() {
   } else {
 
     msi <- msi_data |>
-      #left_join(alternative_celllinename, by = c("CCLE_ID" = "alternative_celllinename"))
-      dplyr::select(celllinename = CCLE_ID, status = CCLE_MSI, GDSC_PCR = GDSC_MSI) |>
+      dplyr::select(name = CCLE_ID, status = CCLE_MSI, GDSC_PCR = GDSC_MSI) |>
+      dplyr::inner_join(name_mapping, by = "name") |>
+      dplyr::select(-name) |>
       dplyr::inner_join(cellline, by = "celllinename") |>
       dplyr::mutate(dnaseqrunid = as.numeric(gsub("ACH-", "", depmap))) |>
       dplyr::mutate(status = ifelse(status %in% c("NA", "indeterminate"), NA, status))

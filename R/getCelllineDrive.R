@@ -1,13 +1,7 @@
 #' @export
 getCelllineDrive <- function() {
-  con <- getPostgresqlConnection()
-
-  cellline <- dplyr::tbl(con, dbplyr::in_schema("cellline", "cellline"))  |>
-    dplyr::filter(species == "human") |>
-    dplyr::select(celllinename) |>
-    dplyr::collect()
-
-  RPostgres::dbDisconnect(con)
+  # DRIVE uses CCLE names: map them to celllinename
+  name_mapping <- getCelllineNameMapping()
 
   # -------------------------
 
@@ -37,9 +31,10 @@ getCelllineDrive <- function() {
 
   gene_effect_long2 <- gene_effect_long2 |>
     dplyr::inner_join(ensg, by = "geneid") |>
+    dplyr::rename(name = celllinename) |>
+    dplyr::inner_join(name_mapping, by = "name") |>
     dplyr::select(celllinename, ensg, d2) |>
     dplyr::mutate(depletionscreen = "Drive") |>
-    dplyr::filter(celllinename %in% cellline$celllinename) |>
     dplyr::distinct(celllinename, ensg, .keep_all = TRUE)
 
   depletion_screen <- tibble::tribble(

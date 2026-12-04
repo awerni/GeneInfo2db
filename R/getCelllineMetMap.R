@@ -1,17 +1,6 @@
 #' @export
 getCelllineMetMap <- function() {
-  con <- getPostgresqlConnection()
-
-  cellline <- dplyr::tbl(con, dbplyr::in_schema("cellline", "cellline"))  |>
-    dplyr::filter(species == "human") |>
-    dplyr::select(celllinename) |>
-    dplyr::collect()
-
-  alternative_celllinename <- dplyr::tbl(con, dbplyr::in_schema("cellline", "alternative_celllinename"))  |>
-    dplyr::select(celllinename, alternative_celllinename) |>
-    dplyr::collect()
-
-  RPostgres::dbDisconnect(con)
+  name_mapping <- getCelllineNameMapping()
 
   # -------------------------
   excel_file <- download_file_info |>
@@ -36,13 +25,11 @@ getCelllineMetMap <- function() {
 
   data <- safeReadFile(excel_file$url, read_fnc = readMetmapExcel)
 
-  unknown <- setdiff(data$celllinename, cellline$celllinename)
-  if (length(unknown) > 0) {
-    data <- data |>
-      dplyr::left_join(alternative_celllinename, by = c("celllinename" = "alternative_celllinename")) |>
-      dplyr::mutate(celllinename = ifelse(is.na(celllinename.y), celllinename, celllinename.y)) |>
-      dplyr::filter(celllinename %in% cellline$celllinename)
-  }
+  # source files use CCLE or other names: map them to celllinename
+  data <- data |>
+    dplyr::rename(name = celllinename) |>
+    dplyr::inner_join(name_mapping, by = "name") |>
+    dplyr::select(-name)
 
   dataDB <- data |>
     dplyr::select(celllinename, organ, met_potential = mean, ci5percent = CI.05, ci95percent = CI.95, penetrance)

@@ -21,17 +21,17 @@ SELECT celllinename,
 FROM cellline.cellline cl;
 
 DROP VIEW IF EXISTS cellline.other_celllinename;
+-- all known names of a cell line: alternative names plus the identifier columns of cellline.cellline
 CREATE VIEW  cellline.other_celllinename AS
-SELECT celllinename, alternative_celllinename AS other_celllinename FROM cellline.alternative_celllinename
+SELECT celllinename, alternative_celllinename AS other_celllinename, source FROM cellline.alternative_celllinename
 UNION
-SELECT celllinename, ccle AS other_celllinename FROM cellline.cellline WHERE ccle IS NOT NULL
+SELECT celllinename, ccle AS other_celllinename, 'ccle' AS source FROM cellline.cellline WHERE ccle IS NOT NULL
 UNION
-SELECT celllinename, depmap AS other_celllinename FROM cellline.cellline WHERE depmap IS NOT NULL
+SELECT celllinename, depmap AS other_celllinename, 'depmapID' AS source FROM cellline.cellline WHERE depmap IS NOT NULL
 UNION
-SELECT celllinename, cell_model_passport AS other_celllinename FROM cellline.cellline WHERE cell_model_passport IS NOT NULL
+SELECT celllinename, cell_model_passport AS other_celllinename, 'cell_model_passport' AS source FROM cellline.cellline WHERE cell_model_passport IS NOT NULL
 UNION
-SELECT celllinename, cellosaurus AS other_celllinename FROM cellline.cellline WHERE cellosaurus IS NOT NULL;
-
+SELECT celllinename, cellosaurus AS other_celllinename, 'cellosaurus' AS source FROM cellline.cellline WHERE cellosaurus IS NOT NULL;
 -------------
 DROP MATERIALIZED VIEW IF EXISTS cellline.processedrnaseq_array;
 

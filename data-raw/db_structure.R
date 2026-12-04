@@ -37,6 +37,8 @@ db_glue_cl <- paste(db_glue_list, collapse = "")
 
 # ------------ cell line materialized views -------
 refreshView_cl <- read_file("refreshMaterializedViewsCellline.sql") 
+# hand-curated alternative names, looked up via cellline.ccle or celllinename
+# (no "--" header comments in this file: read_file() removes the line breaks)
 alternative_celllinename <- read_file("alternative_celllinenames.sql")
 
 # ------------ tissue ----------------

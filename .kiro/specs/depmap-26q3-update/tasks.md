@@ -34,6 +34,16 @@
   - [ ] 5a.6 Check whether CLIFF needs the new columns or the similarity groups
   - _Requirements: 4a.1–4a.5_
 
+- [ ] 5c. CellLineName as celllinename
+  - [x] 5c.1 `getCelllineAnnotation()`: celllinename = CellLineName, ccle = CCLEName, new alternative name sources
+  - [x] 5c.2 View `cellline.other_celllinename` with `source` column; `R/getCelllineNameMapping.R`
+  - [x] 5c.3 Name-based importers via the mapping: DRIVE (395/397), MSI, MetMap (484/488), RAS signature (736/737)
+  - [x] 5c.4 `alternative_celllinenames.sql`: lookups via `ccle`
+  - [ ] 5c.5 Convert `bioinfo_26Q3.hg38`: `~/tmp/rename_celllines.sql` (keeps RNAseq and MSI), re-import the
+    annotation, restore the two foreign keys (dry run passed)
+  - [ ] 5c.6 Check CLIFF with names containing spaces, `/`, `#`, `;`, `,` and brackets
+  - _Requirements: 4b.1–4b.6_
+
 - [ ] 5b. Unused annotation fields (decide)
   - [ ] 5b.1 Bug: `tissue_subtype` is computed but missing in the final `select()` (empty in 24Q2)
   - [ ] 5b.2 Fill `atcc_no`, `dsmz_no`, `ecacc_no`, `jcrb_no`, `riken_no`, `kclb_no` from `CatalogNumber` + `SourceType`
