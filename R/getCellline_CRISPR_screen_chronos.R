@@ -1,3 +1,8 @@
+# Chronos gene effect and dependency probability of a CRISPR screen
+# (DepMap Avana or Sanger Project Score, ModelID rows and "SYMBOL (EntrezID)" columns).
+#
+# Gene columns are mapped to Ensembl with mapDepmapGenesToEnsg() (Gene.csv first,
+# database mapping as fallback).
 getCellline_CRISPR_screen_chronos <- function(
   screen_name,
   screen_desc,
@@ -12,57 +17,44 @@ getCellline_CRISPR_screen_chronos <- function(
     dplyr::select(celllinename, depmap) |>
     dplyr::collect()
 
-  sql <- "SELECT count(*) FROM entrezgene2ensemblgene"
-  n_genes <-  DBI::dbGetQuery(con, sql)
+  gene <- dplyr::tbl(con, "gene") |>
+    dplyr::filter(species == "human") |>
+    dplyr::select(ensg) |>
+    dplyr::collect()
 
   RPostgres::dbDisconnect(con)
 
-  # -----------
-
-  logger::log_trace(paste(n_genes$count, "mappings for entrez gene to ensembl gene are available"))
-
-  gene_effect_long_new <- getFileData(file_effect)
-
-  if ("matrix" %in% class(gene_effect_long_new)) {
-    gene_effect_long_new <- gene_effect_long_new  |>
-      as.data.frame() |>
-      tibble::rownames_to_column("depmap")
-  } else {
-    gene_effect_long_new <- gene_effect_long_new |>
-      dplyr::rename(depmap = 1)
+  # ModelID rows: either matrix row names or the first column
+  readChronosMatrix <- function(dfile) {
+    x <- getFileData(dfile)
+    if ("matrix" %in% class(x)) {
+      x |>
+        as.data.frame() |>
+        tibble::rownames_to_column("depmap")
+    } else {
+      x |>
+        dplyr::rename(depmap = 1)
+    }
   }
 
-  gene_effect_long_new <- gene_effect_long_new |>
-    #tidyr::gather(key = "gene", value = "chronos", -depmap) |>
-    tidyr::pivot_longer(cols = -depmap, names_to = "gene", values_to = "chronos") |>
-    dplyr::inner_join(cellline, by = "depmap") |>
-    dplyr::select(-depmap) |>
-    separate_gene()
+  gene_effect_long <- getDepmapGeneMatrixLong(
+    readChronosMatrix(file_effect),
+    id_col = "depmap", ids = cellline$depmap,
+    value_name = "chronos", ensg_keep = gene$ensg
+  )
+  invisible(gc())
 
-  ensg <- getEntrezGene2ENSG(geneid = unique(gene_effect_long_new$geneid))
-
-  # ------------
-  gene_dependency_long_new <- getFileData(file_dependency)
-
-  if ("matrix" %in% class(gene_dependency_long_new)) {
-    gene_dependency_long_new <- gene_dependency_long_new |>
-      as.data.frame() |>
-      tibble::rownames_to_column("depmap")
-  } else {
-    gene_dependency_long_new <- gene_dependency_long_new |>
-      dplyr::rename(depmap = 1)
-  }
-
-  gene_dependency_long_new <- gene_dependency_long_new |>
-    tidyr::pivot_longer(!depmap, names_to = "gene", values_to = "chronos_prob") |>
-    dplyr::inner_join(cellline, by = "depmap") |>
-    dplyr::select(-depmap) |>
-    separate_gene() |>
+  gene_dependency_long <- getDepmapGeneMatrixLong(
+    readChronosMatrix(file_dependency),
+    id_col = "depmap", ids = cellline$depmap,
+    value_name = "chronos_prob", ensg_keep = gene$ensg
+  ) |>
     dplyr::mutate(chronos_prob = ifelse(chronos_prob < 1e-45, 0, chronos_prob))
+  invisible(gc())
 
-  gene_effect_long <- gene_effect_long_new |>
-    dplyr::inner_join(gene_dependency_long_new, by = c("symbol", "geneid", "celllinename")) |>
-    dplyr::inner_join(ensg, by = "geneid") |>
+  gene_effect_long <- gene_effect_long |>
+    dplyr::inner_join(gene_dependency_long, by = c("depmap", "ensg")) |>
+    dplyr::inner_join(cellline, by = "depmap") |>
     dplyr::select(celllinename, ensg, chronos, chronos_prob) |>
     dplyr::mutate(depletionscreen = screen_name) |>
     dplyr::distinct(celllinename, ensg, .keep_all = TRUE)

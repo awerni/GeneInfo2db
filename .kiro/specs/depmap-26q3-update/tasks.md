@@ -64,12 +64,15 @@
   - _Requirements: 2, 3_
 
 - [ ] 9. Gene ID mapping from DepMap `Gene.csv`
-  - [ ] 9.1 Download `Gene.csv` (26Q3) into `<cache>/26Q3/` (manual, by the maintainer)
-  - [ ] 9.2 Check the columns (Entrez and Ensembl ID) and add `Gene` to the 26Q3 list in `source_info.R`
-  - [ ] 9.3 Add `getDepmapGene2ENSG()` and use it in `mapDepmapGenesToEnsg()` with the database mapping as fallback
-  - [ ] 9.4 Use the same mapping in `getCellline_CRISPR_screen_chronos()`
-  - [ ] 9.5 Log the number of columns mapped by each path and the number dropped
-  - [ ] 9.6 Rerun the offline parser test
+  - [x] 9.1 Download `Gene.csv` (26Q3) into `<cache>/26Q3/`
+  - [x] 9.2 Columns `entrez_id`, `ensembl_gene_id`; `Gene` added to the 26Q3 list in `source_info.R`
+  - [x] 9.3 `R/getDepmapGene2ENSG.R`; `mapDepmapGenesToEnsg()`: ENSG → Gene.csv → database
+  - [x] 9.4 `getCellline_CRISPR_screen_chronos()` uses `getDepmapGeneMatrixLong()` (Avana and Sanger)
+  - [x] 9.5 Log the number of columns per mapping path, unmapped and duplicated
+  - [x] 9.6 Test: all Entrez columns mapped (expression 41,493, copy number 18,778, CRISPR 18,434);
+    CRISPR 18,429 genes in Ensembl 104 (before 18,390)
+  - [ ] 9.7 RNAseq in `bioinfo_26Q3.hg38`: delete 36 moved genes, add 16,850 genes
+    (`~/tmp/rnaseq_ensg_delete.csv`, `~/tmp/rnaseq_ensg_add.csv`); 43,791 → 60,605 genes per run
   - _Requirements: 6.1–6.6_
 
 - [ ] 10. Documentation
@@ -97,5 +100,7 @@
 - [ ]* 13. Optional: package-qualify `write_rds` and `map_dfr` in `getCelllineRNAseq()` (split path fails without tidyverse attached)
 
 - [ ]* 14. Optional: testthat tests for the matrix helper and the download layer using small fixture files
+
+- [ ] 14a. Bug: DRIVE and Sanger both use `data_file = "gene_effect"`, so they share one cache file
 
 - [ ] 15. Commit the changes (after review by the maintainer)

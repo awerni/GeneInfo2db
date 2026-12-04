@@ -53,7 +53,8 @@ depmap_info <- tibble::tibble(
     "CRISPRGeneEffect",
     "CRISPRGeneDependency",
     "AchillesCommonEssentialControls",
-    "AchillesNonessentialControls"
+    "AchillesNonessentialControls",
+    "Gene"                                 # Entrez to Ensembl mapping (HGNC export)
   ),
   url = NA_character_
 ) |>
